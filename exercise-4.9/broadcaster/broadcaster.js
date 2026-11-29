@@ -39,8 +39,8 @@ const BROADCAST_TARGET = requireEnv('BROADCAST_TARGET');
 const HTTP_TIMEOUT_MS = Number(requireEnv('HTTP_TIMEOUT_MS'));
 const WEBHOOK_URL = (process.env.WEBHOOK_URL || '').trim();
 
-if (!['discord', 'generic'].includes(BROADCAST_TARGET)) {
-  log('error', 'BROADCAST_TARGET must be "discord" or "generic"', { value: BROADCAST_TARGET });
+if (!['discord', 'generic', 'log'].includes(BROADCAST_TARGET)) {
+  log('error', 'BROADCAST_TARGET must be "discord", "generic" or "log"', { value: BROADCAST_TARGET });
   process.exit(1);
 }
 
@@ -69,6 +69,10 @@ function buildPayload(message) {
 }
 
 async function sendToTarget(message) {
+  if (BROADCAST_TARGET === 'log') {
+    log('info', 'Broadcast target is log, message not forwarded', { text: message });
+    return;
+  }
   if (!WEBHOOK_URL) {
     log('info', 'No WEBHOOK_URL set, message only logged', { target: BROADCAST_TARGET, text: message });
     return;

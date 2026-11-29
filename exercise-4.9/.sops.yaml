@@ -1,4 +1,4 @@
 creation_rules:
-  - path_regex: manifests/secret.*\.yaml$
+  - path_regex: secrets/.*\.yaml$
     encrypted_regex: ^(data|stringData)$
     age: AGE_PUBLIC_KEY

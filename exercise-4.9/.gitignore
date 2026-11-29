@@ -1,0 +1,4 @@
+secrets/postgres-secret.yaml
+secrets/broadcaster-secret.yaml
+key.txt
+key.json

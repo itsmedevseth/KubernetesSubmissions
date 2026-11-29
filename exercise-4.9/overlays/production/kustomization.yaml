@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: production
+
+resources:
+  - ../../base
+
+images:
+  - name: todo-app
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk-repo/todo-app
+    newTag: "initial"
+  - name: todo-backend
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk-repo/todo-backend
+    newTag: "initial"
+  - name: todo-reminder
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk-repo/todo-reminder
+    newTag: "initial"
+  - name: broadcaster
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk-repo/broadcaster
+    newTag: "initial"
