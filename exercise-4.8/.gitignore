@@ -1,0 +1,4 @@
+manifests/secret.yaml
+key.txt
+key.json
+manifests/broadcaster-secret.yaml
