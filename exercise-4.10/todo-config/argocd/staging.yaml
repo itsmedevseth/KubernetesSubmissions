@@ -1,17 +1,17 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: todo-production
+  name: todo-staging
   namespace: argocd
 spec:
   project: default
   source:
-    repoURL: https://github.com/GITHUB_USER/GITHUB_REPO
+    repoURL: https://github.com/GITHUB_USER/todo-config
     targetRevision: main
-    path: overlays/production
+    path: overlays/staging
   destination:
     server: https://kubernetes.default.svc
-    namespace: production
+    namespace: staging
   syncPolicy:
     automated:
       prune: true

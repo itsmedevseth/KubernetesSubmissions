@@ -6,11 +6,11 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
   id-token: write
 
 concurrency:
-  group: release-commit
+  group: config-repo-commit
   cancel-in-progress: false
 
 jobs:
@@ -51,28 +51,30 @@ jobs:
             docker push "$image"
           done
 
-      - name: Checkout main for the release commit
+      - name: Checkout the config repository
         uses: actions/checkout@v6
         with:
+          repository: ${{ vars.CONFIG_REPO }}
           ref: main
-          path: release
+          ssh-key: ${{ secrets.CONFIG_REPO_DEPLOY_KEY }}
+          path: config
 
       - name: Set up Kustomize
         uses: imranismail/setup-kustomize@v3
 
       - name: Use the new images in production
-        working-directory: release/${{ env.OVERLAY }}
+        working-directory: config/${{ env.OVERLAY }}
         run: |-
           for app in $APPS; do
             kustomize edit set image "$app=$REGISTRY/$PROJECT_ID/$REPOSITORY/$app:$IMAGE_TAG"
           done
           cat kustomization.yaml
 
-      - name: Commit the production overlay to main
+      - name: Commit the production overlay to the config repository
         uses: EndBug/add-and-commit@v10
         with:
-          cwd: release
+          cwd: config
           add: ${{ env.OVERLAY }}/kustomization.yaml
-          message: Release ${{ github.ref_name }} to production
+          message: Release ${{ github.repository }}@${{ github.ref_name }} to production
           default_author: github_actions
           pull: --rebase --autostash
