@@ -1,6 +1,6 @@
 {
-  "name": "todo-backend",
-  "version": "2.3.0",
+  "name": "ping-pong",
+  "version": "2.1.0",
   "private": true,
   "main": "server.js",
   "scripts": {
