@@ -1,0 +1,15 @@
+{
+  "name": "broadcaster",
+  "version": "1.0.0",
+  "private": true,
+  "main": "broadcaster.js",
+  "scripts": {
+    "start": "node broadcaster.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "nats": "^2.29.3"
+  }
+}

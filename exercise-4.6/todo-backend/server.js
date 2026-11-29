@@ -2,6 +2,7 @@
 
 const http = require('node:http');
 const { Pool } = require('pg');
+const { connect, JSONCodec } = require('nats');
 
 const SEVERITY = { info: 'INFO', warn: 'WARNING', error: 'ERROR' };
 
@@ -43,6 +44,8 @@ const MAX_BODY_BYTES = requirePositiveInt('MAX_BODY_BYTES');
 const MAX_TEXT_LENGTH = requirePositiveInt('TODO_MAX_LENGTH');
 const LOG_TEXT_PREVIEW_LENGTH = requirePositiveInt('LOG_TEXT_PREVIEW_LENGTH');
 const TODOS_PATH = requireEnv('TODOS_API_PATH');
+const NATS_URL = requireEnv('NATS_URL');
+const NATS_SUBJECT = requireEnv('NATS_SUBJECT');
 const DB_RETRY_DELAY_MS = requirePositiveInt('DB_RETRY_DELAY_MS');
 
 const pool = new Pool({
@@ -60,6 +63,41 @@ pool.on('error', (err) => {
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const jsonCodec = JSONCodec();
+let natsConnection = null;
+
+async function connectNats() {
+  try {
+    natsConnection = await connect({
+      servers: NATS_URL,
+      name: 'todo-backend',
+      reconnect: true,
+      maxReconnectAttempts: -1,
+      waitOnFirstConnect: true,
+    });
+    log('info', 'Connected to NATS', { server: NATS_URL });
+    natsConnection.closed().then((err) => {
+      log('warn', 'NATS connection closed', { error: err ? err.message : null });
+      natsConnection = null;
+    });
+  } catch (err) {
+    log('error', 'Could not connect to NATS', { error: err.message });
+  }
+}
+
+function publishTodoEvent(event, todo) {
+  if (!natsConnection || natsConnection.isClosed()) {
+    log('warn', 'NATS not connected, todo event not published', { event, id: todo.id });
+    return;
+  }
+  try {
+    natsConnection.publish(NATS_SUBJECT, jsonCodec.encode({ event, todo, time: new Date().toISOString() }));
+    log('info', 'Todo event published', { event, id: todo.id, subject: NATS_SUBJECT });
+  } catch (err) {
+    log('warn', 'Todo event publish failed', { event, id: todo.id, error: err.message });
+  }
+}
 
 let databaseInitialized = false;
 
@@ -213,6 +251,7 @@ async function handle(req, res) {
       }
       const todo = await createTodo(validateText(body.text));
       log('info', 'Todo created', { id: todo.id, length: todo.text.length, text: todo.text });
+      publishTodoEvent('created', todo);
       return sendJson(res, 201, todo);
     }
     throw new HttpError(405, 'Method not allowed');
@@ -236,6 +275,7 @@ async function handle(req, res) {
       throw new HttpError(404, 'Todo not found');
     }
     log('info', 'Todo updated', { id: todo.id, done: todo.done, text: todo.text });
+    publishTodoEvent('updated', todo);
     return sendJson(res, 200, todo);
   }
 
@@ -269,11 +309,13 @@ function start() {
     log('info', 'todo-backend listening', { port: PORT });
   });
   initDatabase();
+  connectNats();
 }
 
 function shutdown(signal) {
   log('info', 'Shutting down', { signal });
   server.close(async () => {
+    if (natsConnection) await natsConnection.drain().catch(() => {});
     await pool.end().catch(() => {});
     process.exit(0);
   });

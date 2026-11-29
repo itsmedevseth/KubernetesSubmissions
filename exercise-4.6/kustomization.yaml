@@ -9,6 +9,7 @@ resources:
   - manifests/persistentvolumeclaim.yaml
   - manifests/todo-backend.yaml
   - manifests/todo-app.yaml
+  - manifests/broadcaster.yaml
   - manifests/todo-reminder-cronjob.yaml
   - manifests/backup-cronjob.yaml
   - manifests/backendconfig.yaml
@@ -28,4 +29,7 @@ images:
     newTag: "3.5"
   - name: todo-reminder
     newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk-repo/todo-reminder
+    newTag: "3.5"
+  - name: broadcaster
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk-repo/broadcaster
     newTag: "3.5"
