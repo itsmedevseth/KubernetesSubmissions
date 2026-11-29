@@ -1,0 +1,61 @@
+name: Delete environment
+
+on:
+  delete:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  delete-environment:
+    name: Delete branch environment
+    if: github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    environment: GKE_PROJECT
+
+    env:
+      PROJECT_ID: ${{ secrets.GKE_PROJECT }}
+      GKE_CLUSTER: dwk-cluster
+      GKE_ZONE: europe-north1-b
+      DELETED_BRANCH: ${{ github.event.ref }}
+      PROTECTED_NAMESPACES: project default kube-system kube-public kube-node-lease monitoring exercises gke-managed-system gmp-system gmp-public
+
+    steps:
+      - name: Choose the namespace
+        run: |-
+          namespace="$DELETED_BRANCH"
+          if ! echo "$namespace" | grep -Eq '^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$'; then
+            echo "Branch name '$DELETED_BRANCH' is not a valid namespace name, nothing to delete"
+            echo "SKIP=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          for protected in $PROTECTED_NAMESPACES; do
+            if [ "$namespace" = "$protected" ]; then
+              echo "Refusing to delete protected namespace '$namespace'"
+              echo "SKIP=true" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "NAMESPACE=$namespace" >> "$GITHUB_ENV"
+
+      - name: Authenticate to Google Cloud
+        if: env.SKIP != 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.SERVICE_ACCOUNT }}
+
+      - name: Get GKE credentials
+        if: env.SKIP != 'true'
+        uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: ${{ env.GKE_CLUSTER }}
+          project_id: ${{ env.PROJECT_ID }}
+          location: ${{ env.GKE_ZONE }}
+
+      - name: Delete the namespace
+        if: env.SKIP != 'true'
+        run: |-
+          kubectl delete namespace "$NAMESPACE" --ignore-not-found --wait=true --timeout=15m
+          echo "### Deleted environment \`$NAMESPACE\` for branch \`$DELETED_BRANCH\`" >> "$GITHUB_STEP_SUMMARY"
