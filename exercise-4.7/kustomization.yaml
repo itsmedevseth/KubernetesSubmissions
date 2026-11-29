@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: exercises
+
+resources:
+  - manifests/configmap.yaml
+  - manifests/ping-pong-config.yaml
+  - manifests/postgres.yaml
+  - manifests/ping-pong.yaml
+  - manifests/log-output.yaml
+  - manifests/gateway.yaml
+  - manifests/route.yaml
+  - manifests/healthcheckpolicy.yaml
+
+images:
+  - name: log-output
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk-repo/log-output
+    newTag: "2.1"
+  - name: ping-pong
+    newName: europe-north1-docker.pkg.dev/PROJECT_ID/dwk-repo/ping-pong
+    newTag: "2.1"
