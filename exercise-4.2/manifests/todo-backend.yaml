@@ -1,50 +1,47 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  namespace: exercises
-  name: log-output-dep
+  name: todo-backend-dep
   labels:
-    app: log-output
+    app: todo-backend
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: log-output
+      app: todo-backend
   template:
     metadata:
       labels:
-        app: log-output
+        app: todo-backend
     spec:
-      volumes:
-        - name: config-volume
-          configMap:
-            name: log-output-config
-            items:
-              - key: information.txt
-                path: information.txt
       containers:
-        - name: log-output
-          image: REGISTRY/log-output:2.1
+        - name: todo-backend
+          image: todo-backend
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
-              containerPort: 3000
+              containerPort: 3001
+          envFrom:
+            - configMapRef:
+                name: project-config
           env:
             - name: PORT
-              value: "3000"
-            - name: PING_PONG_URL
-              value: "http://ping-pong-svc:2345/pings"
-            - name: INFO_FILE_PATH
-              value: /config/information.txt
-            - name: MESSAGE
+              value: "3001"
+            - name: PGDATABASE
               valueFrom:
-                configMapKeyRef:
-                  name: log-output-config
-                  key: MESSAGE
-          volumeMounts:
-            - name: config-volume
-              mountPath: /config
-              readOnly: true
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_DB
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
           readinessProbe:
             httpGet:
               path: /ready
@@ -59,12 +56,14 @@ spec:
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 3
             failureThreshold: 3
           resources:
             requests:
-              cpu: 25m
-              memory: 32Mi
+              cpu: 20m
+              memory: 64Mi
             limits:
+              cpu: 250m
               memory: 128Mi
           securityContext:
             runAsNonRoot: true
@@ -77,14 +76,15 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  namespace: exercises
-  name: log-output-svc
+  name: todo-backend-svc
   labels:
-    app: log-output
+    app: todo-backend
+  annotations:
+    cloud.google.com/backend-config: '{"default": "todo-backend-backendconfig"}'
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
-    app: log-output
+    app: todo-backend
   ports:
     - name: http
       port: 2345
