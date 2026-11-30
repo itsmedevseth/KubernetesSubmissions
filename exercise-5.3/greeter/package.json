@@ -1,10 +1,10 @@
 {
-  "name": "dummysite-controller",
+  "name": "greeter",
   "version": "1.0.0",
   "private": true,
-  "main": "controller.js",
+  "main": "server.js",
   "scripts": {
-    "start": "node controller.js"
+    "start": "node server.js"
   },
   "engines": {
     "node": ">=18"

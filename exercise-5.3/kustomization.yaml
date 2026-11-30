@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: exercises
+
+resources:
+  - manifests/namespace.yaml
+  - manifests/waypoint.yaml
+  - manifests/configmap.yaml
+  - manifests/ping-pong-config.yaml
+  - manifests/postgres.yaml
+  - manifests/ping-pong.yaml
+  - manifests/log-output.yaml
+  - manifests/greeter.yaml
+  - manifests/greeter-route.yaml
+  - manifests/gateway.yaml
+  - manifests/route.yaml
+
+images:
+  - name: log-output
+    newTag: "3.0"
+  - name: ping-pong
+    newTag: "2.1"
+  - name: greeter
+    newTag: "1.0"

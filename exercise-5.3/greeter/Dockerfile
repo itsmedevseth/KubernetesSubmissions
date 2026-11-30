@@ -3,10 +3,10 @@ FROM node:22-alpine
 ENV NODE_ENV=production
 WORKDIR /usr/src/app
 
-COPY package.json controller.js ./
+COPY package.json server.js ./
 
 USER node
 
-EXPOSE 8080
+EXPOSE 3003
 
-CMD ["node", "controller.js"]
+CMD ["node", "server.js"]
