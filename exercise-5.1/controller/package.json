@@ -1,10 +1,10 @@
 {
-  "name": "todo-reminder",
+  "name": "dummysite-controller",
   "version": "1.0.0",
   "private": true,
-  "main": "reminder.js",
+  "main": "controller.js",
   "scripts": {
-    "start": "node reminder.js"
+    "start": "node controller.js"
   },
   "engines": {
     "node": ">=18"
